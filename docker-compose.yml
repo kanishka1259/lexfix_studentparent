@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: linguaaccess-postgres
+    environment:
+      POSTGRES_USER: linguauser
+      POSTGRES_PASSWORD: linguapass
+      POSTGRES_DB: linguaaccess
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U linguauser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - linguaaccess-network
+
+  # MongoDB (for lesson content)
+  mongo:
+    image: mongo:7
+    container_name: linguaaccess-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: mongouser
+      MONGO_INITDB_ROOT_PASSWORD: mongopass
+      MONGO_INITDB_DATABASE: linguaaccess
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongo admin -u mongouser -p mongopass
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - linguaaccess-network
+
+  # Redis (for caching and sessions)
+  redis:
+    image: redis:7-alpine
+    container_name: linguaaccess-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass redispass
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - linguaaccess-network
+
+volumes:
+  postgres_data:
+  mongo_data:
+  redis_data:
+
+networks:
+  linguaaccess-network:
+    driver: bridge
